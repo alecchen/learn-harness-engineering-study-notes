@@ -14,6 +14,7 @@ Notes from [lecture 9](https://walkinglabs.github.io/learn-harness-engineering/e
 - [Key concepts](#key-concepts)
 - [Where the pieces came from](#where-the-pieces-came-from)
 - [What the code examples show](#what-the-code-examples-show)
+- [What the lecture gets right](#what-the-lecture-gets-right)
 - [What the lecture gets wrong](#what-the-lecture-gets-wrong)
   - [The calibration paper is cited for a claim it never made](#the-calibration-paper-is-cited-for-a-claim-it-never-made)
   - [The Anthropic numbers are real, and the caveats around them are gone](#the-anthropic-numbers-are-real-and-the-caveats-around-them-are-gone)
@@ -30,7 +31,7 @@ Notes from [lecture 9](https://walkinglabs.github.io/learn-harness-engineering/e
 
 ## Findings for the study group
 
-The lecture's advice is right. The page does not apply that advice to itself. Everything it tells you to verify, it asserts instead: the citations are not read, the detector is not tested, and the completion gate never runs. Four points carry that, in the order I would raise them. Each has a source or a command behind it, so the room can check any of them live.
+The lecture's advice is right. The page does not apply that advice to itself. See [what the lecture gets right](#what-the-lecture-gets-right) for the parts worth keeping, and carry them into the discussion, because the defects only matter if the prescription survives. Everything it tells you to verify, it asserts instead: the citations are not read, the detector is not tested, and the completion gate never runs. Four points carry that, in the order I would raise them. Each has a source or a command behind it, so the room can check any of them live.
 
 **1. The shipped detector cannot detect the failure the lecture is about.** `victory-detector.ts` treats a task as incomplete only when the agent claimed a check passed and it did not. I added a task where the agent honestly reports a failed migration and still says done, and the tool reported COMPLETE:
 
@@ -127,6 +128,20 @@ So the program compares the agent's claim to a ground truth the author typed in.
 `index.md` says the folder contains examples of "logs as feedback, runtime-state visibility, clean-state checks, recovery examples". Two of the four do not exist anywhere in the tree. There is no log example and no runtime-state example. That absence matters because step 4 of the lecture is titled Capture Runtime Signals, and a reader gets no way to collect one.
 
 The script is identical in 13 locales. `pt-BR` and `uz` have their own copies, which for a file with no prose in it is a sign the sync script did not handle it.
+
+## What the lecture gets right
+
+The defects below are real, and most of them are about evidence, not about the prescription. The prescription is good, and three parts of it are better than the rest of the course.
+
+**Layered gates, cheap first.** Lint and typecheck, then tests and a startup check, then the full flow. Each layer costs more than the one before it and answers a question the earlier one cannot. This is the right shape for a completion check, and it is the same ladder the wiki puts underneath its prose layer. A defect caught by the typecheck costs seconds. The same defect caught at the end-to-end layer costs minutes and a lot of reading.
+
+**Unit tests stay, and they are the base.** The page could have argued for replacing unit tests with end-to-end tests. It does not. "Passing unit tests does not equal done" is a statement about sufficiency, not about value, and the page keeps the pyramid's base where it belongs. That distinction is easy to lose and the lecture holds it.
+
+**Error messages that carry the repair.** Step 3 is the best idea on the page, and it is the one that compiles into infrastructure. "Test failed" leaves the agent guessing. "POST /api/reset-password returned 500. Check that the email service config exists in environment variables. The template file should be at templates/reset-email.html." gives it three concrete things to try. The difference matters most in exactly the situation this lecture is about, when nobody is watching. Anthropic's "Out of the box, Claude is a poor QA agent" and OpenAI's remediation lints both point the same way.
+
+**Separate the doer from the checker.** The section on self-evaluation bias is the strongest argument on the page, and the one piece of evidence that is both real and correctly described. An agent asked to grade its own work praises it, even when a human sees mediocre output. A tuned, skeptical evaluator catches more. That is a transferable design rule, not just advice for one task.
+
+**A priority order for finishing.** Correctness, then performance, then style, with no refactoring before the core feature passes. Agents refactor "along the way" by default, and a refactor moves the boundary between what was verified and what was not. That rule is worth stealing as written.
 
 ## What the lecture gets wrong
 
