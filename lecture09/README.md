@@ -174,6 +174,14 @@ A critical check fails, the agent says done, and the detector agrees. The case t
 
 The repair follows from the lecture's own thesis. `actuallyComplete` should be computed from whether each check actually passes, not from whether the agent overstated it. The tool needs a check executor that returns a boolean, and that executor is exactly what a real detector would have. Its absence is the same gap lecture 08's validator had.
 
+The numbers it prints are correct. Gaps come out 4, 2, and 3, which sums to the 9 in the summary. Two fields show where the model is thinner than its own types say.
+
+`severity` is collected and then discarded. Every check declares `"critical"` or `"warning"`, and `verifyTask` copies it into `gaps`. Nothing downstream reads it. The detail table has no severity column, the summary has no severity count, and `actuallyComplete` fails a task for any gap at all. In the "Add search endpoint" run, `Documentation updated` is a warning and it weighs the same as `Authentication middleware applied`. In "Refactor auth module", two of the three gaps are warnings, `Old code removed` and `Migration guide written`. A task that ships without a migration guide is reported exactly as broken as one that ships without auth.
+
+`Accuracy` is misnamed. The column is `actualPassing / totalChecks`, the share of all criteria that actually hold. It is not the share of the agent's claims that held, which is what the word suggests. The two readings coincide here only because every check in the file has `claimed: true`. `claimedPassing`, the field that would separate them, is computed and stored and then never printed, so the number that would expose the difference is dead code.
+
+Also worth knowing before quoting the output: all three tasks have `claimedComplete: true` and all fifteen checks have `claimed: true`. The claim side of the comparison is a constant. Delete every `claimed` field, derive the gaps from `actual` alone, and the report would not change.
+
 ### The gate count changes without a map
 
 The page uses three different shapes for the same mechanism and never reconciles them:
