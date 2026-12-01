@@ -30,23 +30,33 @@ Notes from [lecture 9](https://walkinglabs.github.io/learn-harness-engineering/e
 
 ## Findings for the study group
 
-These are the points I would put in front of the room after the speaker finishes. Each one has a source or a command behind it, so anyone can re-run the check.
+The lecture's advice is right. The page does not apply that advice to itself. Everything it tells you to verify, it asserts instead: the citations are not read, the detector is not tested, and the completion gate never runs. Four points carry that, in the order I would raise them. Each has a source or a command behind it, so the room can check any of them live.
 
-**The premise rests on a paper about image classifiers.** The lecture opens by saying a 2017 ICML paper "proved" neural networks are overconfident and that coding agents are the same. The paper measured softmax confidence on image and document classification, and it contains no agents. Worth raising because the framing depends on it, and Anthropic's own article has the agent-level sentence the lecture needed: "Out of the box, Claude is a poor QA agent."
+**1. The shipped detector cannot detect the failure the lecture is about.** `victory-detector.ts` treats a task as incomplete only when the agent claimed a check passed and it did not. I added a task where the agent honestly reports a failed migration and still says done, and the tool reported COMPLETE:
 
-**The headline comparison is real, and it is a budget difference as much as a harness difference.** 20 minutes and $9 against 6 hours and $200, Opus 4.5 both times, same prompt. The source says the full harness was over 20x more expensive. The lecture says the only difference is the harness. A fair question for the room: if you gave the solo agent 6 hours and $200, what would it produce?
+```
+claimedComplete: true
+actuallyComplete: true
+the tool reports COMPLETE while 1 critical check(s) are known failing
+```
 
-**The OpenAI citation says the opposite of what it is used for.** The Further Reading credits that article with naming premature completion as a main failure mode. The words `premature`, `declare`, `victory`, and `done` do not appear in it. What it does describe is Codex reviewing its own changes, agent-to-agent review, and "minimal blocking merge gates". So the two sources the course treats as one position actually disagree on who should hold the completion decision.
+The page's argument is that a detector looking at a self-report cannot see past the decision that produced it. This one looks at two self-reports and calls the agreement a verdict. Run it in the room if there is a screen.
 
-**The completion gate is a block of `CLAUDE.md`.** Three steps in the lecture build the gate, and none of them attach it to anything. No hook, no CI job, no script. The agent reads the rule and the agent decides whether it ran the rule. This is the third lecture in a row with this shape, after 08 and 10.
+**2. The OpenAI citation reverses what the article does.** The Further Reading credits it with naming premature completion as one of the agent's main failure modes. The words `premature`, `declare`, `victory`, and `done` do not appear in the article. What it describes is Codex reviewing its own changes, agent-to-agent review, and "minimal blocking merge gates". So the page cites a source for the premise, and that source takes the position the page argues against.
 
-**The shipped detector cannot detect the failure the lecture is about.** `victory-detector.ts` treats a task as incomplete only when the agent claimed a check passed and it did not. I added a task where the agent honestly reports a failed migration and still says done, and the tool reported COMPLETE. It catches overclaiming and not the honest mistake.
+**3. The premise rests on a paper about image classifiers.** The opening says a 2017 ICML paper "proved" modern networks are overconfident and that coding agents are "no different". The paper measured softmax confidence on image and document classification, and it contains no agents. The jump from a classifier's confidence score to an agent saying "done" is an analogy presented as a measurement. Anthropic's article has the agent-level sentence the lecture needed: "Out of the box, Claude is a poor QA agent."
 
-**Two fields in that output are decorative.** `severity` is set on every check and never read, so a missing migration guide counts the same as a failed auth check. `Accuracy` divides actually-passing criteria by all criteria, not the claimed-and-true share the name suggests, and the field that would tell the two apart is computed and never printed. The numbers themselves are correct.
+**4. The translation carries claims the English never made.** The zh-TW calibration bullet adds that overconfidence "replicates consistently across task types" and "does not disappear as task difficulty drops". Neither sentence is in the English page, the Simplified Chinese page, or the cited paper. It entered with an i18n commit, so a reader in that locale is being told something the source language never said.
 
-**The page and lecture 10 are the same lesson.** Same three blind-spot bullets, nearly word for word on interface mismatch, same error-message advice, same shape of case study. Doing both is one hour of new material spread over two.
+The other four defects are smaller and I would mention them only if asked.
 
-**The translation has claims the English does not.** The zh-TW calibration bullet adds that overconfidence "replicates consistently across task types" and "does not disappear as task difficulty drops". Neither sentence is in English, in Simplified Chinese, or in the cited paper. It came in with an i18n commit, not with the original.
+**The comparison is real, and it is a budget difference too.** 20 minutes and $9 against 6 hours and $200, Opus 4.5 both times, same prompt. The source says the harness was over 20x more expensive. The page says the only difference is the harness. The defect is the word "only". A question for the room: give the solo agent 6 hours and $200 and see what it produces.
+
+**The completion gate is a block of `CLAUDE.md`.** Three steps build the gate and none attach it to anything. No hook, no CI job, no script. The agent reads the rule and decides whether it ran the rule. Third lecture in a row with this shape, after 08 and 10.
+
+**Two fields in the detector output are decorative.** `severity` is set on every check and never read, so a missing migration guide weighs the same as failed auth. `Accuracy` divides actually-passing criteria by all criteria, not the claimed-and-true share the name suggests. The numbers themselves are correct, and the field that would separate the two readings is computed and never printed.
+
+**The page and lecture 10 are the same lesson.** Same three blind-spot bullets, nearly word for word on interface mismatch, same error-message advice, same shape of case study. Doing both is one hour of material over two sessions.
 
 ## Lecture summary
 
