@@ -21,6 +21,7 @@ To serve this repo locally, run `bundle exec jekyll serve` and open <http://127.
 - [`lecture06/`](lecture06/)
 - [`lecture07/`](lecture07/)
 - [`lecture08/`](lecture08/)
+- [`lecture09/`](lecture09/)
 - [`lecture10/`](lecture10/)
 - More lectures to come...
 
