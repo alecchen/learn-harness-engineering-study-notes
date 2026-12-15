@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 860" width="1100" height="860" font-family="ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="pp-title pp-desc">
+  <title id="pp-title">How do I trust my agents more? The Poteto pyramid</title>
+  <desc id="pp-desc">An inverted pyramid with five layers, widest at the top and pointed at the bottom: codebase, static analysis, verification, prose, human review. The cost axis on the left points down, high at the top and low at the bottom.</desc>
+
+  <!-- Title -->
+  <text x="565" y="42" text-anchor="middle" font-size="26" font-weight="600" fill="#13233A" letter-spacing="-0.2">how do i trust my agents more?</text>
+  <text x="565" y="66" text-anchor="middle" font-size="14" fill="#5C6B7A">the poteto pyramid</text>
+
+  <!-- Cost axis: arrow pointing down, high at top, low at bottom -->
+  <line x1="84" y1="120" x2="84" y2="770" stroke="#5C6B7A" stroke-width="2"/>
+  <polygon points="84,800 74,774 94,774" fill="#5C6B7A"/>
+  <text x="58" y="230" text-anchor="middle" font-size="13" fill="#5C6B7A" transform="rotate(-90 58 230)">high cost</text>
+  <text x="58" y="720" text-anchor="middle" font-size="13" fill="#5C6B7A" transform="rotate(-90 58 720)">low cost</text>
+  <text x="112" y="470" text-anchor="middle" font-size="13" fill="#5C6B7A" transform="rotate(-90 112 470)">cost</text>
+
+  <!-- Inverted pyramid: apex at (565, 800), top edge y=110, half-width 450 at top -->
+  <!-- Layer 1: codebase -->
+  <polygon points="115,110 1015,110 932,235 198,235" fill="#1B2A41" stroke="#13233A" stroke-width="2" stroke-linejoin="round"/>
+  <text x="565" y="166" text-anchor="middle" font-size="22" font-weight="600" fill="#F4F7FA">codebase</text>
+  <text x="565" y="192" text-anchor="middle" font-size="14" fill="#C2D0DF">good api design, architecture, refactoring</text>
+
+  <!-- Layer 2: static analysis -->
+  <polygon points="198,235 932,235 850,360 280,360" fill="#2F4A6B" stroke="#13233A" stroke-width="2" stroke-linejoin="round"/>
+  <text x="565" y="291" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F7FA">static analysis</text>
+  <text x="565" y="317" text-anchor="middle" font-size="14" fill="#C2D0DF">lints, types, compilers, tests, CI</text>
+
+  <!-- Layer 3: verification -->
+  <polygon points="280,360 850,360 772,478 359,478" fill="#4E7496" stroke="#13233A" stroke-width="2" stroke-linejoin="round"/>
+  <text x="565" y="411" text-anchor="middle" font-size="20" font-weight="600" fill="#F4F7FA">verification</text>
+  <text x="565" y="437" text-anchor="middle" font-size="14" fill="#D6E2EE">formal, runtime</text>
+
+  <!-- Layer 4: prose -->
+  <polygon points="359,478 772,478 693,596 437,596" fill="#9BB6CE" stroke="#13233A" stroke-width="2" stroke-linejoin="round"/>
+  <text x="565" y="527" text-anchor="middle" font-size="20" font-weight="600" fill="#13233A">prose</text>
+  <text x="565" y="553" text-anchor="middle" font-size="14" fill="#2A3E56">rules, skills, AGENTS.md</text>
+
+  <!-- Layer 5: human review (the point of the pyramid) -->
+  <polygon points="437,596 693,596 565,800" fill="#EDF2F7" stroke="#13233A" stroke-width="2" stroke-linejoin="round"/>
+  <text x="565" y="648" text-anchor="middle" font-size="17" font-weight="600" fill="#13233A">human review</text>
+  <text x="565" y="670" text-anchor="middle" font-size="12" fill="#5C6B7A">sample, do not block</text>
+</svg>

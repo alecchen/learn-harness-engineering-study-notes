@@ -7,9 +7,12 @@ permalink: /lecture10/
 
 Notes from [lecture 10](https://walkinglabs.github.io/learn-harness-engineering/en/lectures/lecture-10-why-end-to-end-testing-changes-results/) (slug: *why-end-to-end-testing-changes-results*).
 
+The full review of the English and zh-TW pages, with reproduction commands, is in [review.md](review.md). This note keeps the findings; the review adds the live checks, the locale diff, and the Poteto comparison. The short version is in [Review summary](#review-summary).
+
 ## Contents
 
 - [Lecture summary](#lecture-summary)
+- [Review summary](#review-summary)
 - [Key concepts](#key-concepts)
 - [Where the pieces came from](#where-the-pieces-came-from)
 - [What the code examples show](#what-the-code-examples-show)
@@ -24,6 +27,7 @@ Notes from [lecture 10](https://walkinglabs.github.io/learn-harness-engineering/
   - [The validation hierarchy names a layer the course never builds](#the-validation-hierarchy-names-a-layer-the-course-never-builds)
   - [The code folder claims two artifacts it does not ship](#the-code-folder-claims-two-artifacts-it-does-not-ship)
 - [What I think](#what-i-think)
+- [Unit tests, coverage, and mutation testing](#unit-tests-coverage-and-mutation-testing)
 - [References](#references)
 
 ## Lecture summary
@@ -40,6 +44,25 @@ The mechanics it proposes:
 4. Promote review comments into checks, so every repeated correction becomes a permanent gate.
 
 Two of those four come straight from OpenAI's harness engineering article, and the page quotes it for the architectural layer. Then a case study compares unit tests against end-to-end on the export feature. Five defects, five caught, zero by unit.
+
+## Review summary
+
+The full audit is [review.md](review.md). Its conclusions, in order of severity:
+
+1. **The headline is false as stated.** "Only end-to-end testing can prove the absence of system-level defects" is a proof of absence no test can give. Tests falsify; an end-to-end run exercises one ordering on one machine. Rewrite it as "only an end-to-end run exercises the wiring you changed".
+2. **The lecture's own executable check fails open.** Its `grep -r "require('fs')"` passes an ES module `import fs from 'fs'`, and passes when `src/renderer/` is deleted. Reproduced in scratch directories.
+3. **The course's project-05 `check-architecture.sh` has the same holes plus a false positive.** CommonJS `require('fs')` passes, a missing renderer dir passes, and a local `./helpers/path` import is flagged as a violation.
+4. **The zh-TW page never carried a closing sentence the English and Simplified Chinese have.** Checked with `git log -S`; it was absent from the first translation onward, not removed.
+5. **The "Testing Pyramid" section contains no pyramid, and the pyramid is attributed to the wrong book.** The pyramid is Cohn's, not Whittaker et al.'s; the Google testing blog states the 70/20/10 split the page omits.
+6. **"Real-World Case" is an unlabeled scenario.** Upstream relabelled it in `9fb48af` and reverted in `95c42ed`; Issue #94 is still open.
+7. **The defect list changes shape three times.** Three symptoms in the opening, four categories in the blind-spots section, five table rows, two of them new.
+8. **The behavioral-change claim has no evidence.** No before-after, task set, measurement, or source.
+9. **Integration is named three times and never defined**, and no artifact ships for any layer.
+10. **The only runnable E2E artifact simulates its own results.** `e2e-runner.ts` reads both sides from hand-written booleans; its printed run path is 404. The course has zero test files under `projects/`.
+11. **`code/index.md` lists four artifacts and ships one runnable one**; three of the four are prose or missing.
+12. **Minor:** exercises reference a "five-step process" that is four steps, and CI is named once and never wired.
+
+The core move, turn corrections into executable checks, is right. The page does not apply it to itself. For modern harnesses the review's suggestions are: gate the wiring that changed rather than the whole E2E suite, use a separate evaluator that drives the app (Playwright MCP), keep gates out of the agent's edit path, and measure review-feedback promotion. The same idea appears in Poteto's pstack thinking wiki, which states it more sharply: prose cannot be enforced, a lint rule can.
 
 ## Key concepts
 
@@ -204,6 +227,71 @@ What I would change, in cost order:
 
 One thing the lecture does better than its own code: it names the right failure. An agent that runs the fastest tests and then declares done is the actual pattern, and every harness in this course has hit it. The lecture's answer, move the definition of done into something a machine runs, is correct. Its own artifact does not implement it.
 
+## Unit tests, coverage, and mutation testing
+
+The lecture treats unit tests as the layer that misses everything, then moves on to end-to-end. That leaves the unit layer unexamined. Static analysis, coverage, and mutation testing each answer a different question about it: static tools read the code without running it, coverage says what the tests executed, mutation says whether the tests would notice a change. None of them is an end-to-end run, and none substitutes for one.
+
+**Where the layers sit.** Poteto's pyramid is a reverse pyramid: the top is the widest layer and the bottom is the tip. The left axis is cost, upper high and lower low. Five layers, top to bottom: codebase (good api design, architecture, refactoring), static analysis (lints, types, compilers, tests, CI), verification (formal, runtime), prose (rules, skills, AGENTS.md), human review. The question above it is "how do i trust my agents more?" The lecture's end-to-end layer is verification, and its executable checks are static analysis. gcov, Mull, cppcheck, clang-tidy, and static_assert are the static analysis layer; the codebase layer is where the wrong thing becomes hard to express.
+
+![Poteto pyramid: how do I trust my agents more?](../assets/images/poteto-pyramid.svg)
+
+**Unit tests as a layer.** Isolation is the design, not a flaw. A unit test is the only layer that can target one branch deterministically, in milliseconds, with no display, no IPC, and no timing. The lecture's own defense of the pyramid says the base should be the widest layer. Its gradient contradicts that. The two statements cannot both stand: if unit tests catch the fewest defect classes, the base is the wrong shape; if the base is the widest, unit tests catch a large class the upper layers catch only by accident. The honest split is by input: unit tests cover the branches and edge cases inside one module's contract, and the E2E layer covers the wiring between modules. Neither substitutes for the other.
+
+**gcov for coverage.** GCC's `gcov` (and the `lcov` and `gcovr` wrappers around it) reports which lines, branches, and functions the tests executed. Build with `-fprofile-arcs -ftest-coverage` (or `--coverage`), run the tests, then read the `.gcda` files:
+
+```bash
+gcc --coverage -O0 -c src/foo.c -o foo.o
+# link and run the test binary
+gcov foo.c                 # foo.c.gcov: per-line counts and ##### for unexecuted lines
+gcovr --root . --txt-summary --html-details coverage.html   # summary and HTML
+lcov --capture --directory . --output-file coverage.info
+genhtml coverage.info --output-directory coverage-html
+```
+
+What it proves: the line ran. What it does not prove: the test would notice if the line were wrong. A test that calls a function and asserts nothing gets 100 percent line coverage. Branch coverage (`gcov -b` in GCC, on by default in recent gcovr) exposes the half-covered `if` a line report hides. Coverage is an upper bound on how much the tests could be checking, not a measure of how much they do. Wired as a gate, it should fail on a drop from the previous run, not on an absolute threshold: a repo-wide 80 percent target says nothing about the 20 percent the agent just wrote.
+
+**Mull for mutation testing.** Mull is a mutation testing and fault injection tool for C and C++, built on LLVM IR (Alex Denisov and Stanislav Pankevich, ICSTW 2018, "Mull It Over: Mutation Testing Based on LLVM"). It compiles instrumented test binaries, then mutates the code under test in the IR and reruns the suite against each mutant. A mutant that survives is a change no test detected. The build is Clang/LLVM, not GCC, so a project that builds with `gcc --coverage` needs a second Clang build for Mull. The run uses an LLVM-based test runner such as GoogleTest or a standalone test program; the flags changed between Mull releases, so take the invocation from the installed version's docs:
+
+```bash
+mull-cxx -test-framework=GoogleTest -mutators=cxx_add_to_sub \
+  --compilation-flags="..." --linker-flags="..." \
+  -- ./tests
+```
+
+The output is the mutation score, killed over total, plus the list of surviving mutants with the operator and source location. Read the survivors, not the score. A surviving `cxx_add_to_sub` on a boundary check is a real missing assertion. A surviving mutant in logging or an unreachable branch is noise, and the fix is to exclude the file, not to write a test for it.
+
+**Static tests: cppcheck, clang-tidy, static_assert.** These read the source and never run it, so they catch the defect class no test can be expected to enumerate by hand: undefined behavior, style-enforced invariants, and compile-time contracts. They run in milliseconds to seconds per file and are deterministic, which is exactly the property the lecture wants from a check.
+
+*cppcheck* is a standalone C/C++ analyzer with no build-system requirements. It parses the code itself rather than needing a compiler, so it works on code that does not fully compile. Its checks are grouped by severity; `--enable=warning,performance,portability,style` plus `--inconclusive` and `--check-level=exhaustive` widen the net at the cost of time. It ships addons for MISRA C 2012, MISRA C++ 2008/2023, and CERT, and its own findings carry CWE ids:
+
+```bash
+cppcheck --enable=warning,performance,portability,style \
+  --inconclusive --check-level=exhaustive \
+  --std=c++20 --language=c++ \
+  --inline-suppr --error-exitcode=1 \
+  src/
+```
+
+`--error-exitcode=1` turns a finding into a failing build, which is the difference between a report and a gate. `--inline-suppr` allows `// cppcheck-suppress <id>` comments, which is an escape hatch to use sparsely, since a suppression is how a rule quietly dies.
+
+*clang-tidy* is the LLVM linter. It needs `compile_commands.json` (generate it with `bear -- make`, `cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, or `ninja -t compdb`), which means it sees real compiler flags and real include paths. It runs Clang's static analyzer diagnostics plus hundreds of checks grouped in families: `bugprone-*`, `modernize-*`, `readability-*`, `performance-*`, `cppcoreguidelines-*`, `concurrency-*`. It also applies fixes, which is what makes it usable in an agent loop:
+
+```bash
+clang-tidy -p build --checks='bugprone-*,performance-*,clang-analyzer-*' \
+  --warnings-as-errors='*' src/foo.cpp
+clang-tidy -p build --checks='modernize-*' --fix --fix-errors src/foo.cpp
+```
+
+`--warnings-as-errors` is the gate: without it, clang-tidy prints and exits 0. Treat `--fix` as a codemod, not a gate: the agent gets a mechanical patch, then the tests decide whether it was right. A project with no `compile_commands.json` gets a `clang-tidy` run that reports only syntax, so the integration step is the real prerequisite, not the linter.
+
+*static_assert* is the cheap third tool: assertions the compiler evaluates, not the test runner. A `static_assert(std::is_trivially_copyable_v<T>)` or a `static_assert(sizeof(Header) == 16)` is a contract checked on every build for zero runtime cost, and it is the only one of the three that can fail a build on a template instantiation the tests never taste. It checks constants, types, and sizes, not runtime behavior.
+
+**How the static tools fit.** cppcheck and clang-tidy overlap on some checks and diverge on others: both catch buffer overruns and suspicious constructs, clang-tidy's `modernize-` and `cppcoreguidelines-` families are code quality, cppcheck's MISRA addons are standards compliance and defect density. Running both is normal; deduplicate the findings by id and location rather than picking one tool. A `static_assert` is the only one here that cannot be suppressed by a comment, so put the invariants that matter most, sizes, alignment, type traits, in it, and put the rest in lint rules with an error message that tells the agent how to fix the finding. Then gate all three with an exit code; a report nobody fails on is the same advisory paragraph the lecture is arguing against.
+
+**How the three fit.** Coverage says which lines ran. Mutation says which of those lines a test would catch if broken. Static analysis says what is wrong before anything runs. None replaces the E2E layer, and none replaces another: a module at 100 percent line coverage can kill zero mutants, and a suite with a high mutation score can still miss the preload-to-renderer path because no unit test crosses it. For the export feature in the lecture, gcov on the three components would have shown the mocks left the IPC call unexecuted, Mull on the service layer would have shown whether the path and progress assertions were actually asserted, and clang-tidy with `clang-analyzer-*` would have flagged a path handled by only one branch before the tests ran.
+
+**Relevance to agents.** This layer is where the loop closes. cppcheck, clang-tidy, gcov, and Mull are deterministic and repeatable, so they belong to the bottom of Poteto's spending order, not to prose. An agent can run static analysis and coverage on every change, read the uncovered lines and the surviving mutants as a task list, and apply clang-tidy's `--fix` as a first patch. All four fit the lecture's own standard, a check a machine runs, better than its grep does.
+
 ## References
 
 - [Lecture 10: the course page](https://walkinglabs.github.io/learn-harness-engineering/zh-TW/lectures/lecture-10-why-end-to-end-testing-changes-results/)
@@ -220,4 +308,12 @@ One thing the lecture does better than its own code: it names the right failure.
 - [Commit 95c42ed](https://github.com/walkinglabs/learn-harness-engineering/commit/95c42ed2) - "Revert course evidence audit across all 15 languages", 2026-10-20
 - [PR #92](https://github.com/walkinglabs/learn-harness-engineering/pull/92) - merged 2026-10-22, removed the 2 second versus 15 second figures and kept the Real-World Case heading
 - [Lamport: The TLA+ Home Page](https://lamport.azurewebsites.net/tla/tla.html) - "a high-level language for modeling programs and systems - especially concurrent and distributed ones", for design errors that are hard to find in code. The tool for the interleaving cases in [What I think](#what-i-think)
+- [GCC: gcov](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html) - the coverage tool behind `--coverage`, with line, branch, and function counts per source file
+- [lcov](https://github.com/linux-test-project/lcov) and [gcovr](https://gcovr.com/) - capture gcov data into reports (HTML, text, Cobertura XML) for CI
+- [cppcheck](https://cppcheck.sourceforge.io/) - standalone C/C++ static analyzer; manual at https://raw.githubusercontent.com/danmar/cppcheck/master/man/manual.md, with MISRA, CERT, and CWE addons
+- [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) - LLVM's C/C++ linter and fixer over `compile_commands.json`
+- [cppreference: static_assert](https://en.cppreference.com/w/c/language/static_assert) - compile-time assertion in C11 (`static_assert` in C++11, `_Static_assert` in C)
+- [Mull](https://github.com/mull-project/mull) - mutation testing and fault injection for C and C++ on LLVM IR, docs at https://mull-project.com
+- [Denisov and Pankevich, Mull It Over: Mutation Testing Based on LLVM](https://lowlevelbits.org/pdfs/Mull_Mutation_2018.pdf) - ICSTW 2018, the paper describing Mull's LLVM IR approach
+- [review.md](review.md) - the full review of the lecture 10 pages: reproduced defects, locale diff, and the pstack wiki comparison
 - Related notes: [lecture01](../lecture01/), [lecture02](../lecture02/), [lecture03](../lecture03/), [lecture04](../lecture04/), [lecture05](../lecture05/), [lecture06](../lecture06/), [lecture07](../lecture07/), [lecture08](../lecture08/)
